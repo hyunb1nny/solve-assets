@@ -2,6 +2,8 @@
 
 ## Solve Wardrobe · Harryperf
 
+[코딩 에이전트용 애니메이션 구현 가이드](docs/solve-animation-implementation.md)에서 현재 클립, 이벤트 처리 규칙, 구현 순서와 테스트 기준을 확인할 수 있다.
+
 [오프라인 옷장](studio/Solve-Wardrobe.html)을 다운로드한 뒤 WebGL 2 브라우저에서 연다. 외부 CDN이나 서버 없이 동작한다. 독립적인 클라이언트 모듈이며 GitHub Pages 배포 또는 기존 Agent 앱 변경은 포함하지 않는다.
 
 ![Solve](studio/preview.png)

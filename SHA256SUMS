@@ -1,4 +1,4 @@
-1d290a7b4e5d6d6debd93a46882d34ddac885b429ad7705218762f67b3d6a1f9  ./README.md
+b07d7c4ec9cafe5ef9d642a57d777edb373792b8f95d093f383829648b84d36e  ./README.md
 109bb3ea64028692e80d92b2df1d9a67d90a73415311b409b960334a112134eb  ./archive/Soldot-Blue-Kit.zip
 c7cda144fc58660989666b44ea7bb3da45cc01a5cf922f48a5be9dbd3aff0370  ./archive/Soldot-Solve-Kit.zip
 756d1c73f2064d998eb6c95f58dd32d2a82d27ec36245fc2462bae3ded9c7bfe  ./archive/Soldot-Solve-Studio.zip
@@ -17,6 +17,7 @@ b240c2e82dead1e2eaef10c23a6f9025791597f8e8e31731a6cb1b9f27a46e7f  ./archive/Solv
 8149237a265e6784a7d6dccca51b5645f098994ddef575e2aa9bea0f9335b68e  ./concepts/exec-a822d633-8096-4858-bf09-128e8bc66f1c.png
 968a6726cf5fd69236284fdc07e8d305b203005d54f0d74e46b5905772d1c4f4  ./concepts/exec-c7a16e58-5f63-4d36-8b6f-fc71c2db7e24.png
 03aa307d36d6a70537c7a12d9b1fd9878095ad946f0cc794e4b5f84fa8477a66  ./concepts/exec-d563b541-0b4c-4b60-9ad5-6e083e2e3f79.png
+d89641920ca2a7ad4abfacede02a1529e7a6cfe72664739da884fec20831692f  ./docs/solve-animation-implementation.md
 4acf8a3c10f9f922a91c1147614be7b3b38687afab68183e2b4c0a48af64a3c5  ./studio/Solve-Master.glb
 f364e56f8ed8ca85b5a77d43e2108b316b503e3addc9d6292a91b390a225e1e0  ./studio/Solve-Wardrobe.html
 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc  ./studio/THREE-LICENSE.txt
