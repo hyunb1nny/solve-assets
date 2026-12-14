@@ -55,3 +55,21 @@ test('profile validation and user isolation',()=>{
   assert.equal(normalize({wand:'orbit'}).wand,'orbit')
   assert.notEqual(profileKey('a'),profileKey('b'))
 })
+
+import {characters,validCharacter,packKey} from '../src/characters.js'
+test('character packs have all required assets and isolated preferences',()=>{
+  const poses=JSON.parse(readFileSync('tools/poses.json'))
+  assert.deepEqual(Object.keys(characters),['solve',...Object.keys(poses)])
+  assert.equal(validCharacter('../solve'),false)
+  assert.equal(validCharacter('constructor'),false)
+  assert.equal(packKey('a','solve'),profileKey('a'))
+  assert.notEqual(packKey('a','artist'),packKey('a:artist','solve'))
+  for(const id in characters){
+    assert.ok(readFileSync('assets/'+id+'/poster.png').length>1000)
+    for(const clip of Object.keys(labels))for(const ext of ['webm','mp4']){
+      assert.ok(readFileSync('assets/'+id+'/'+clip+'.'+ext).length>1000)
+    }
+  }
+  assert.equal(normalize({effect:'hearts'}).effect,'hearts')
+  assert.equal(normalize({effect:'invalid'}).effect,'none')
+})

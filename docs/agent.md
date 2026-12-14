@@ -63,5 +63,5 @@ avatar.resume() // 수동 미리보기 종료
 - profile() 결과를 계정별로 저장하고 로그인 시 update()로 복원합니다. 허용값과 기본값은 src/profile.js에서 관리합니다. 팀 공용 프로필은 서버에서 권한을 검사하고 개인 표시 설정을 합친 후 전달하세요.
 - 수동 재생은 play(clip), 정지와 다시 시작은 toggle(true)와 toggle(false), 현재 정보는 getState(), PNG 데이터 URL은 png()로 얻습니다. 새 이벤트가 오면 수동 미리보기가 종료됩니다. 동작 줄이기 환경에서는 정지 상태로 시작합니다. 항상 정지 이미지만 사용하는 경우 format을 static으로 지정하세요.
 - 영상 경로에는 끝 슬래시가 필요합니다. 동일 출처를 권장합니다. CDN은 CORS, Range 요청, video/webm과 video/mp4 MIME을 설정하고 영상과 tracks.json을 동일 버전 경로에 배포하세요. poster.png와 tracks.json은 필수 파일입니다. 초기화 실패 시 호스트는 기본 아이콘을 표시하세요.
-- 새 캐릭터 묶음에는 같은 12개 이름의 WebM·MP4, poster.png, tracks.json이 필요합니다. 트랙의 각 프레임은 안경, 지팡이 끝, 브로치 순서의 [x, y, radians] 세 쌍입니다. 좌표는 좌측 상단 기준 0~1입니다. 다른 체형이나 기본 색상에는 src/paint.js의 색 영역과 소품 크기도 조정해야 합니다.
+- 새 캐릭터의 원본 준비, 영상 생성, 선택 API, 검증은 [캐릭터 추가 가이드](characters.md)를 따르세요. 마법사 전용 tracks.json은 프레임마다 안경·지팡이·브로치의 [x, y, radians]를 저장합니다.
 - 검수 시 동시 작업 실패, 중복 이벤트, 재연결, 화면 숨김, 모바일 상체 구도, MP4 강제 모드, 사용자 계정 변경을 확인하세요. 실제 서비스의 SSE 또는 WebSocket 연결과 서버 저장은 호스트가 맡습니다.

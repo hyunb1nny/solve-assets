@@ -1,21 +1,47 @@
 import {controller,loop,labels} from './state.js'
-import {normalize,profileKey} from './profile.js'
+import {normalize} from './profile.js'
+import {characters,validCharacter,characterKey,packKey} from './characters.js'
+import {decorate} from './effects.js'
 import {paint} from './paint.js'
 
-export async function createAvatar({canvas,agentId='solve',sessionId='demo',userId='local',base='./assets/solve/',bundle,format='auto',onChange=()=>{},onGap=()=>{}}){
-  const urls=new Map(),key=profileKey(userId)
-  const media=file=>{
-    if(!bundle)return new URL(base+file,document.baseURI).href
-    if(!urls.has(file)){
-      const [info,bytes]=bundle[file].split(',')
-      urls.set(file,URL.createObjectURL(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:info.split(':')[1].split(';')[0]})))
+export async function createAvatar({canvas,agentId='solve',sessionId='demo',userId='local',base='./assets/solve/',characterId, bundle,format='auto',onChange=()=>{},onGap=()=>{}}){
+  let active='solve',key,pref,poster,tracks,request=0
+  const urls=new Map()
+  const media=(file,id=active)=>{
+    if(!bundle){
+      const root=new URL(base,document.baseURI)
+      return new URL(id==='solve'?file:'../'+id+'/'+file,root).href
     }
-    return urls.get(file)
+    const path=id+'/'+file
+    if(!urls.has(path)){
+      const [info,bytes]=bundle[id][file].split(',')
+      urls.set(path,URL.createObjectURL(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:info.split(':')[1].split(';')[0]})))
+    }
+    return urls.get(path)
   }
-  const tracks=bundle?bundle.tracks:await fetch(media('tracks.json')).then(r=>r.json())
-  const poster=new Image();poster.crossOrigin='anonymous';poster.src=media('poster.png');await poster.decode()
-  let pref=normalize()
-  try{pref=normalize(JSON.parse(localStorage.getItem(key)))}catch{}
+  async function prepare(id){
+    if(!validCharacter(id)||(bundle&&!Object.hasOwn(bundle,id)))throw new Error('Unknown character')
+    const image=new Image()
+    image.crossOrigin='anonymous';image.src=media('poster.png',id)
+    const [map]=await Promise.all([id!=='solve'?null:bundle?bundle[id].tracks:fetch(media('tracks.json',id)).then(r=>r.json()),image.decode()])
+    return {map,image}
+  }
+  function activate(id,{map,image}){
+    active=id;poster=image;tracks=map;key=packKey(userId,id)
+    let saved
+    try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+    pref=normalize(saved||{accent:characters[id][2]})
+    if(id==='solve'&&!saved)pref=normalize()
+  }
+  let initial=characterId
+  if(initial===undefined){
+    try{initial=localStorage.getItem(characterKey(userId))}catch{}
+    if(!validCharacter(initial)||(bundle&&!Object.hasOwn(bundle,initial)))initial=bundle?Object.keys(bundle)[0]:'solve'
+  }
+  try{activate(initial,await prepare(initial))}catch(e){
+    if(characterId!==undefined||initial==='solve')throw e
+    activate('solve',await prepare('solve'))
+  }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let paused=reduced.matches,visible=true,dead=false,version=0,live=null,pending=null,raf=0,fade=0,last=-100,variant='poster',timer=0
   let selected='idle',ticket=0
@@ -28,21 +54,26 @@ export async function createAvatar({canvas,agentId='solve',sessionId='demo',user
   const prev=buffer(),layer=buffer()
   const canRun=()=>!dead&&!paused&&visible&&!document.hidden
   function snapshot(){
-    return {...machine.getState(),paused,format:variant,view:pref.view}
+    return {...machine.getState(),characterId:active,paused,format:variant,view:pref.view}
   }
   function report(){if(!dead)onChange(snapshot())}
   function draw(time=performance.now()){
     if(dead)return
     const video=live?.video
     const hasFrame=video?.readyState>=2
-    const list=hasFrame?tracks[live.clip]:tracks.idle
-    const idx=hasFrame?Math.min(list.length-1,Math.floor(video.currentTime*24)):0
-    paint(layer,hasFrame?video:poster,list[idx],pref,n)
+    const list=tracks?.[hasFrame?live.clip:'idle']
+    const idx=hasFrame&&list?Math.min(list.length-1,Math.floor(video.currentTime*24)):0
+    const src=hasFrame?video:poster
+    if(list)paint(layer,src,list[idx],pref,n)
+    else{
+      layer.clearRect(0,0,n,n);layer.drawImage(src,0,0,n,n)
+      decorate(layer,n,pref,hasFrame?video.currentTime/video.duration:0)
+    }
     const mix=fade?Math.min(1,Math.max(0,(time-fade)/145)):1
     ctx.clearRect(0,0,n,n);ctx.globalAlpha=1
     if(mix<1){ctx.globalAlpha=1-mix;ctx.drawImage(prev.canvas,0,0);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=mix}
     else fade=0
-    const side=pref.view==='bust'?Math.round(n*.775):n
+    const side=pref.view==='bust'?Math.round(n*(active==='solve'?.775:.735)):n
     ctx.drawImage(layer.canvas,(n-side)/2,0,side,side,0,0,n,n)
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
   }
@@ -126,6 +157,17 @@ export async function createAvatar({canvas,agentId='solve',sessionId='demo',user
     try{localStorage.setItem(key,JSON.stringify(pref))}catch{}
     fade=0;draw();report()
   }
+  async function setCharacter(id){
+    if(dead)return false
+    const my=++request
+    const data=await prepare(id)
+    if(dead||request!==my)return false
+    release()
+    activate(id,data)
+    try{localStorage.setItem(characterKey(userId),id)}catch{}
+    variant='poster';draw();show(selected,ticket)
+    return true
+  }
   function dispose(){
     if(dead)return
     dead=true;release();observer.disconnect()
@@ -133,7 +175,7 @@ export async function createAvatar({canvas,agentId='solve',sessionId='demo',user
     urls.forEach(u=>URL.revokeObjectURL(u));urls.clear()
   }
   draw();machine.resume()
-  return {play:machine.play,dispatch:machine.dispatch,sync:machine.sync,resume:machine.resume,
+  return {setCharacter,play:machine.play,dispatch:machine.dispatch,sync:machine.sync,resume:machine.resume,
     getState:snapshot,profile:()=>({...pref}),update,toggle,dispose,
     png(){draw();return canvas.toDataURL('image/png')}}
 }
