@@ -1,0 +1,1 @@
+{"name":"solve-wardrobe","version":"1.0.0","type":"module","private":true,"scripts":{"build":"node build.mjs","test":"node --test profile.test.js"},"dependencies":{"three":"0.187.0"},"devDependencies":{"esbuild":"0.28.2"}}
