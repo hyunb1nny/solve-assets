@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solve · Avatar Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7fb;color:#192343;font:15px system-ui,sans-serif;letter-spacing:-.025em}
+header,main{width:min(1080px,92%);margin:auto}
+header,section>div,footer,.bar,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:32px 0 25px}strong{font-size:23px;letter-spacing:-1px}strong i{color:#315fff;font-style:normal}
+small,#status{font:600 12px system-ui;color:#516280}main{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+article,section{border:1px solid #dfe5f2;border-radius:26px;padding:26px;background:#fff}
+article{display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse,#fff 10%,#e8efff 74%,#dce7ff);position:relative}
+canvas{width:100%;display:block;align-self:center;max-width:490px}
+button,select{cursor:pointer;border:1px solid #dfe5f0;border-radius:11px;background:white;color:#364667;font:600 14px system-ui;padding:10px 12px}
+button:hover,select:hover{border-color:#80a4ff}
+button[aria-pressed=true],.primary{background:#305fe9;color:white;border-color:#305fe9}
+#status{background:#ffffffd9;padding:9px 13px;border-radius:24px}#status:before{content:'●';color:#326af9;margin-right:7px}
+h2{font-size:16px;margin:0 0 14px}hr{height:1px;border:none;background:#e9edf5;margin:22px 0}
+#clips,#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#themes button{padding:8px 2px;font-size:13px}
+#themes i{display:block;margin:auto auto 6px;border-radius:100%;width:21px;height:21px}
+#colors,#items{margin-top:15px;display:grid;grid-template-columns:repeat(3,1fr)}
+label{font-size:13px;color:#596887;display:grid;grid-template-columns:1fr}
+input[type=color]{width:100%;border:none;border-radius:8px;background:#f2f5fb;cursor:pointer;height:33px}
+select{width:100%;padding:9px}
+section footer{margin-top:26px}#view{display:flex;gap:4px}#format{font-size:12px;color:#4b6091}
+@media(max-width:820px){main{grid-template-columns:1fr;max-width:540px;padding-bottom:24px}header{max-width:540px;padding:18px 0}article,section{padding:16px}canvas{max-width:min(100%,43vh)}button{padding:9px 5px;font-size:13px}#clips button{padding:10px 0}section footer{gap:3px}}
+</style>
+<header><strong><i>✦</i> Solve</strong><small>HARRYPERF　 /　 AVATAR STUDIO</small></header>
+<main>
+<article>
+<div class="bar"><span id="status" role="status">불러오는 중</span><div id="view"><button data-view="full">전신</button><button data-view="bust">상체</button></div></div>
+<canvas aria-label="파란 마법사 Solve 미리보기" width="640" height="640"></canvas>
+<footer><button id="pause">정지</button><span id="format"></span><button id="png" class="primary">PNG 저장 ↓</button></footer>
+</article>
+<section>
+<h2>동작 미리보기</h2><div id="clips"></div>
+<hr><h2>색상</h2><div id="themes"></div><div id="colors"></div>
+<hr><h2>소품</h2><div id="items"></div>
+<footer><button id="reset">초기화</button><button id="load">설정 불러오기</button><button id="save">설정 저장 ↓</button></footer>
+<input id="file" type="file" accept=".json" hidden>
+</section>
+</main>
+<script type="module" src="./src/main.js"></script>
+</html>
