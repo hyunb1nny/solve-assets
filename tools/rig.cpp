@@ -15,6 +15,9 @@ double sq(double x){return x*x;}
 double smooth(double x){x=clamp(x,0.,1.);return x*x*(3-2*x);}
 double fall(double x,double y){return exp(-x*x-y*y);}
 double cx,cy,dx,lip,px,py,rx,ry;
+#include "foreground.h"
+Pixel overlay[S][S];
+bool front;
 void triangle(Vertex a,Vertex b,Vertex c,double u,double t,int sign){
  double bx=b.x-a.x,by=b.y-a.y,ex=c.x-a.x,ey=c.y-a.y,det=bx*ey-by*ex;
  if(abs(det)<.001)return;
@@ -25,15 +28,54 @@ void triangle(Vertex a,Vertex b,Vertex c,double u,double t,int sign){
   if(h<-.00001||k<-.00001||h+k>1.00001)continue;
   double X=clamp((u+sign*h)*S/G-.5,0.,S-1.001),Y=clamp((t+sign*k)*S/G-.5,0.,S-1.001);
   int i=X,j=Y; X-=i;Y-=j;
-  for(int m=0;m<4;m++)out[y][x].c[m]=((1-Y)*((1-X)*tex[j][i].c[m]+X*tex[j][i+1].c[m])+Y*((1-X)*tex[j+1][i].c[m]+X*tex[j+1][i+1].c[m]))+.5;
+  auto &src=front?overlay:tex;
+  if(front && !(src[j][i].c[3]|src[j][i+1].c[3]|src[j+1][i].c[3]|src[j+1][i+1].c[3]))continue;
+  Pixel sample;
+  for(int m=0;m<4;m++)sample.c[m]=((1-Y)*((1-X)*src[j][i].c[m]+X*src[j][i+1].c[m])+Y*((1-X)*src[j+1][i].c[m]+X*src[j+1][i+1].c[m]))+.5;
+  auto& dst=out[y][x];
+  if(!front||sample.c[3]==255||!dst.c[3]||Y+j>179*S/310.)dst=sample;
+  else if(sample.c[3]){
+   double a=sample.c[3],b=dst.c[3]*(1-a/255.);
+   for(int m=0;m<3;m++)dst.c[m]=round((a*sample.c[m]+b*dst.c[m])/(a+b));
+   dst.c[3]=round(a+b);
+  }
  }
 }
 int main(int argc,char**argv){
- if(argc!=12||fread(tex,1,sizeof tex,stdin)!=sizeof tex)return 2;
+ if(argc!=13||fread(tex,1,sizeof tex,stdin)!=sizeof tex)return 2;
  string name=argv[1];int n=atoi(argv[2]);
  cx=atof(argv[3]);cy=atof(argv[4]);dx=atof(argv[5]);lip=atof(argv[6]);px=atof(argv[7]);py=atof(argv[8]);rx=atof(argv[9]);ry=atof(argv[10]);bool glasses=atoi(argv[11]);
  copy_n(&tex[0][0],S*S,&original[0][0]);
  if(!(cx-dx>=34&&cx+dx<=276&&cy>=23&&cy<=287&&dx>0&&rx>0&&ry>0))return 4;
+ string id=argv[12];
+ int first=G;
+ for(int i=0;i<S;i++){
+  double x=(i+.5)*310/S,top=frontEdge(id,x);
+  if(top>=182.5)continue;
+  first=min(first,int(top*G/310)-1);
+  for(int j=0;j<S;j++){
+   double y=(j+.5)*310/S;
+   if(y<top-.6||y>=185||!foregroundPixel(id,x,y))continue;
+   Pixel p=original[j][i];
+   overlay[j][i]=p;
+   overlay[j][i].c[3]=round(p.c[3]*smooth((y-top+.6)/1.2));
+   if(y>=179)continue;
+   // Only expose mirrored fur inside the cheek silhouette behind the cut.
+   int opposite=clamp(int((2*cx-x)*S/310),0,S-1);
+   double chin=164-0.0033*sq(x-cx);
+   Pixel back=original[j][opposite];
+   if(abs(x-cx)<25)back=original[int(157*S/310)][i];
+   if(id=="gardener") {
+    if(y<164)back=original[j][int((2*cx-x)*S/310)];
+    else {
+     back=original[j][int(149*S/310)];
+     if(y>166) {tex[j][i]=back;continue;}
+    }
+   }
+   back.c[3]=round(back.c[3]*smooth((chin-y)/2.5));
+   tex[j][i]=back;
+  }
+ }
  for(int f=0;f<n;f++){
   double t=double(f)/n,r=2*PI*t,w=sq(sin(r/2)),wave=sin(r),blink=smooth(1-abs(t-.71)*n/3);
   double nod=0,yaw=0,roll=0,lift=0,breath=3*w,paw=0,swing=0,mouth=0,tail=sin(r-.3)*.09;
@@ -51,6 +93,9 @@ int main(int argc,char**argv){
    double nap=name=="sleeping"?1:1-smooth(t*2.4);
    blink=nap;nod=.14*nap;roll=.115*nap;breath=nap*(-6+3*w)+(1-nap)*8*w;tail*=.25;
   }
+  // Keep the chin clear of high props; limit compression near the collar.
+  if(id=="gardener"||id=="dreamer"){nod*=.42;roll*=.68;}
+  else nod*=.74;
   for(int side:{-1,1}){
    double center=cx+dx*side;
    for(int j=int((cy-21)*S/310);j<(cy+21)*S/310;j++)for(int i=int((center-24)*S/310);i<(center+24)*S/310;i++){
@@ -65,23 +110,28 @@ int main(int argc,char**argv){
     }
    }
   }
-  for(int j=0;j<=G;j++)for(int i=0;i<=G;i++){
+  fill(&out[0][0],&out[0][0]+N*N,Pixel{});
+  for(int pass=0;pass<=(first<G);pass++){
+   front=pass;
+   int start=front?first:0,end=front?74:G;
+  for(int j=start;j<=end;j++)for(int i=0;i<=G;i++){
    double x=i*310./G,y=j*310./G,X=x-cx,Y=y-cy;
-   double hand=fall((x-px)/rx,(y-py)/ry),head=smooth((192-y)/42)*(1-hand*.96);
+   double hand=grip(id,x,y,front),head=front?0:smooth((176-y)/30);
    double bush=smooth((x-208)/24)*smooth((y-175)/35);
    double z=78*sqrt(max(.0,1-sq(X/105)-sq(Y/100)))+14*fall(X/17,(Y-20)/14);
    double A=X*cos(yaw)+z*sin(yaw),B=Y*cos(nod)+(z*cos(yaw)-X*sin(yaw))*sin(nod);
-   double u=x+head*(A*cos(roll)-B*sin(roll)-X)+hand*swing-bush*tail*(y-255);
-   double d=y+head*(A*sin(roll)+B*cos(roll)-Y)-breath*smooth((295-y)/106)-hand*paw+bush*tail*(x-204);
+   double u=x+head*(A*cos(roll)-B*sin(roll)-X)+hand*swing*(id=="gardener"||id=="dreamer"?.32:.56)-bush*tail*(y-255);
+   double d=y+head*(A*sin(roll)+B*cos(roll)-Y)-breath*smooth((295-y)/106)-hand*paw*(id=="dreamer"?.18:id=="gardener"?.26:.47)+bush*tail*(x-204);
 
-   d+=mouth*fall(X/14,(y-lip)/8)*tanh((y-lip)/3);
+   if(!front)d+=mouth*fall(X/14,(y-lip)/8)*tanh((y-lip)/3);
    v[j][i]={float((155+(u-155)*.89)*N/310-.5),float((160+(d-155)*.89-lift)*N/310-.5)};
   }
-  fill(&out[0][0],&out[0][0]+N*N,Pixel{});
-  for(int j=0;j<G;j++)for(int i=0;i<G;i++){
+  for(int j=start;j<end;j++)for(int i=0;i<G;i++){
    triangle(v[j][i],v[j][i+1],v[j+1][i],i,j,1);
    triangle(v[j+1][i+1],v[j+1][i],v[j][i+1],i+1,j+1,-1);
   }
+  }
   if(fwrite(out,1,sizeof out,stdout)!=sizeof out)return 3;
  }
+ return 0;
 }

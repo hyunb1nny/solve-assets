@@ -18,7 +18,7 @@ ff=['ffmpeg','-loglevel','error','-threads','1','-filter_threads','1','-y']
 def render(job):
     key,clip,count=job
     dest=Path('assets')/key
-    args=[exe,clip,str(count),*map(str,poses[key][2:]),str(int(key=='scholar'))]
+    args=[exe,clip,str(count),*map(str,poses[key][2:]),str(int(key=='scholar')),key]
     with sp.Popen(args,stdin=sp.PIPE,stdout=sp.PIPE) as rig:
         rig.stdin.write(images[key])
         rig.stdin.close()
